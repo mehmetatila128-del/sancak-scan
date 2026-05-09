@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SANCAK-SCAN | Port Tarayıcı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a0e;
+    --bg2: #0a1117;
+    --bg3: #0f1923;
+    --accent: #00d4ff;
+    --accent2: #00ff88;
+    --red: #ff4757;
+    --orange: #ff6b35;
+    --yellow: #ffd32a;
+    --border: rgba(0,212,255,0.2);
+    --border2: rgba(0,212,255,0.08);
+    --text: #e0eef4;
+    --muted: #5a7a8a;
+    --mono: 'JetBrains Mono', monospace;
+    --display: 'Orbitron', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--mono);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 800px 600px at 50% -100px, rgba(0,212,255,0.06) 0%, transparent 70%),
+      linear-gradient(180deg, #050a0e 0%, #060c12 100%);
+  }
+
+  .scanlines {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+  }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; position: relative; z-index: 1; }
+
+  header { text-align: center; margin-bottom: 3rem; }
+
+  .logo {
+    font-family: var(--display);
+    font-size: 2.2rem;
+    font-weight: 900;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-shadow: 0 0 40px rgba(0,212,255,0.4);
+    margin-bottom: 0.3rem;
+  }
+  .logo span { color: var(--accent2); }
+
+  .subtitle {
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    margin: 1.5rem auto;
+    width: 200px;
+    opacity: 0.4;
+  }
+
+  .panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.5;
+  }
+
+  .panel-title {
+    font-family: var(--display);
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    margin-bottom: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border2);
+  }
+
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  input[type="text"] {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0.75rem 1rem;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  input[type="text"]:focus { border-color: var(--accent); }
+  input[type="text"]::placeholder { color: var(--muted); }
+
+  .options-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .option-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    padding: 0.6rem;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+
+  .option-btn:hover { border-color: var(--border); color: var(--text); }
+
+  .option-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,212,255,0.05);
+  }
+
+  .scan-btn {
+    background: transparent;
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    padding: 0.75rem 1.5rem;
+    font-family: var(--display);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    text-transform: uppercase;
+  }
+
+  .scan-btn:hover {
+    background: rgba(0,212,255,0.1);
+    box-shadow: 0 0 20px rgba(0,212,255,0.15);
+  }
+
+  .scan-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .timeout-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 2px;
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.7rem;
+    padding: 0.6rem 1rem;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    margin-bottom: 1.5rem;
+    min-height: 36px;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+
+  .status-dot.active { background: var(--accent2); animation: pulse 1s infinite; }
+  .status-dot.done { background: var(--accent2); animation: none; }
+  .status-dot.error { background: var(--red); animation: none; }
+
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+
+  .status-text { color: var(--muted); flex: 1; }
+
+  .progress-bar {
+    width: 100%;
+    height: 2px;
+    background: var(--bg3);
+    border-radius: 1px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+    display: none;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    transition: width 0.3s;
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .summary-card {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    padding: 0.75rem;
+    text-align: center;
+  }
+
+  .summary-card .val {
+    font-family: var(--display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .summary-card .lbl {
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .val.critical { color: var(--red); }
+  .val.high { color: var(--orange); }
+  .val.medium { color: var(--yellow); }
+  .val.safe { color: var(--accent2); }
+  .val.total { color: var(--accent); }
+
+  .results-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+  }
+
+  .results-table th {
+    font-family: var(--display);
+    font-size: 0.55rem;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border2);
+    font-weight: 400;
+  }
+
+  .results-table td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--border2);
+  }
+
+  .results-table tr:last-child td { border-bottom: none; }
+
+  .results-table tr:hover td { background: rgba(0,212,255,0.03); }
+
+  .port-num {
+    font-family: var(--display);
+    font-size: 0.85rem;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .badge.critical { background: rgba(255,71,87,0.15); color: var(--red); border: 1px solid rgba(255,71,87,0.3); }
+  .badge.high { background: rgba(255,107,53,0.15); color: var(--orange); border: 1px solid rgba(255,107,53,0.3); }
+  .badge.medium { background: rgba(255,211,42,0.15); color: var(--yellow); border: 1px solid rgba(255,211,42,0.3); }
+  .badge.low { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid rgba(0,212,255,0.2); }
+  .badge.info { background: rgba(0,255,136,0.1); color: var(--accent2); border: 1px solid rgba(0,255,136,0.2); }
+
+  .state-open {
+    color: var(--accent2);
+    font-size: 0.72rem;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .state-open::before {
+    content: '';
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--accent2);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+  }
+
+  .target-info {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 0.72rem;
+    margin-bottom: 1rem;
+    color: var(--muted);
+  }
+
+  .target-info span { color: var(--text); }
+
+  .warning-box {
+    background: rgba(255,71,87,0.05);
+    border: 1px solid rgba(255,71,87,0.2);
+    border-radius: 3px;
+    padding: 0.75rem 1rem;
+    font-size: 0.68rem;
+    color: rgba(255,71,87,0.8);
+    letter-spacing: 0.05em;
+    margin-bottom: 1.5rem;
+    line-height: 1.6;
+  }
+
+  #results-panel { display: none; }
+
+  footer {
+    text-align: center;
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-top: 3rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border2);
+  }
+
+  footer span { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+<div class="container">
+
+  <header>
+    <div class="logo">SANCAK<span>-SCAN</span></div>
+    <div class="subtitle">Ağ Port Tarayıcı &amp; Güvenlik Analiz Aracı</div>
+    <div class="divider"></div>
+  </header>
+
+  <div class="warning-box">
+    ⚠ YASAL UYARI: Bu araç yalnızca kendi sistemlerinizi veya yazılı izin aldığınız ağları test etmek için kullanılmalıdır. İzinsiz port taraması yasal suç teşkil edebilir. Geliştirici sorumluluk kabul etmez.
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">// HEDEF YAPILANDIRMA</div>
+
+    <div class="input-row">
+      <input type="text" id="target" placeholder="Hedef IP veya hostname (örn: 192.168.1.1, scanme.nmap.org)" />
+      <button class="scan-btn" id="scanBtn" onclick="startScan()">► TARA</button>
+    </div>
+
+    <div class="options-row">
+      <button class="option-btn active" data-type="common" onclick="setType(this)">Yaygın Portlar (~40)</button>
+      <button class="option-btn" data-type="top100" onclick="setType(this)">İlk 100 Port</button>
+      <button class="option-btn" data-type="full" onclick="setType(this)">1–1024 Port</button>
+    </div>
+
+    <div class="timeout-row">
+      <span>Zaman Aşımı:</span>
+      <input type="range" id="timeout" min="0.5" max="3" step="0.5" value="1.0" oninput="document.getElementById('to-val').textContent=this.value+'s'">
+      <span id="to-val">1.0s</span>
+    </div>
+  </div>
+
+  <div class="status-bar" id="statusBar">
+    <div class="status-dot" id="statusDot"></div>
+    <div class="status-text" id="statusText">Hedef girin ve taramayı başlatın.</div>
+  </div>
+
+  <div class="progress-bar" id="progressBar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <div id="results-panel">
+    <div class="panel">
+      <div class="panel-title">// HEDEF BİLGİSİ</div>
+      <div class="target-info" id="targetInfo"></div>
+      <div class="summary-grid" id="summaryGrid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">// AÇIK PORT SONUÇLARI</div>
+      <div id="resultsBody"></div>
+    </div>
+  </div>
+
+  <footer>
+    Geliştirici: <span>Mehmet Atila</span> | SANCAKTAR Ekibi | Ardahan Üniversitesi Bilgisayar Mühendisliği
+  </footer>
+</div>
+
+<script>
+let scanType = 'common';
+
+function setType(btn) {
+  document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  scanType = btn.dataset.type;
+}
+
+function setStatus(msg, state) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  txt.textContent = msg;
+  dot.className = 'status-dot' + (state ? ' ' + state : '');
+}
+
+function animateProgress(duration) {
+  const bar = document.getElementById('progressBar');
+  const fill = document.getElementById('progressFill');
+  bar.style.display = 'block';
+  fill.style.width = '0%';
+  const start = Date.now();
+  const tick = () => {
+    const pct = Math.min(90, ((Date.now() - start) / duration) * 90);
+    fill.style.width = pct + '%';
+    if (pct < 90) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+async function startScan() {
+  const target = document.getElementById('target').value.trim();
+  const timeout = document.getElementById('timeout').value;
+  const btn = document.getElementById('scanBtn');
+
+  if (!target) { setStatus('Lütfen bir hedef girin.', 'error'); return; }
+
+  btn.disabled = true;
+  setStatus('Hedef çözümleniyor ve tarama başlatılıyor...', 'active');
+  document.getElementById('results-panel').style.display = 'none';
+
+  const durations = { common: 5000, top100: 8000, full: 15000 };
+  animateProgress(durations[scanType] || 10000);
+
+  try {
+    const resp = await fetch('/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target, scan_type: scanType, timeout: parseFloat(timeout) })
+    });
+    const data = await resp.json();
+
+    document.getElementById('progressFill').style.width = '100%';
+    setTimeout(() => { document.getElementById('progressBar').style.display = 'none'; }, 400);
+
+    if (data.error) {
+      setStatus('Hata: ' + data.error, 'error');
+      btn.disabled = false;
+      return;
+    }
+
+    renderResults(data);
+    setStatus(`Tarama tamamlandı — ${data.ports_scanned} port tarandı, ${data.open_ports.length} açık port bulundu. [${data.scan_time}]`, 'done');
+  } catch (e) {
+    setStatus('Bağlantı hatası: ' + e.message, 'error');
+    document.getElementById('progressBar').style.display = 'none';
+  }
+
+  btn.disabled = false;
+}
+
+function renderResults(data) {
+  const panel = document.getElementById('results-panel');
+  panel.style.display = 'block';
+
+  const rs = data.risk_summary || {};
+  document.getElementById('targetInfo').innerHTML =
+    `IP: <span>${data.ip}</span> &nbsp; Hostname: <span>${data.hostname}</span> &nbsp; Tarih: <span>${data.scan_time}</span>`;
+
+  const safe = (rs.low || 0) + (rs.info || 0);
+  document.getElementById('summaryGrid').innerHTML = `
+    <div class="summary-card"><div class="val total">${data.open_ports.length}</div><div class="lbl">Açık Port</div></div>
+    <div class="summary-card"><div class="val critical">${(rs.critical||0)+(rs.high||0)}</div><div class="lbl">Yüksek Risk</div></div>
+    <div class="summary-card"><div class="val medium">${rs.medium||0}</div><div class="lbl">Orta Risk</div></div>
+    <div class="summary-card"><div class="val safe">${safe}</div><div class="lbl">Düşük Risk</div></div>
+  `;
+
+  const body = document.getElementById('resultsBody');
+  if (!data.open_ports.length) {
+    body.innerHTML = '<div class="empty-state">AÇIK PORT BULUNAMADI — Sistem kapalı veya güvenlik duvarı aktif olabilir.</div>';
+    return;
+  }
+
+  const rows = data.open_ports.map(p => `
+    <tr>
+      <td><span class="port-num">${p.port}</span></td>
+      <td><span class="state-open">AÇIK</span></td>
+      <td>${p.service}</td>
+      <td><span class="badge ${p.risk}">${riskLabel(p.risk)}</span></td>
+    </tr>
+  `).join('');
+
+  body.innerHTML = `
+    <table class="results-table">
+      <thead><tr><th>PORT</th><th>DURUM</th><th>SERVİS</th><th>RİSK</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function riskLabel(r) {
+  return { critical: 'KRİTİK', high: 'YÜKSEK', medium: 'ORTA', low: 'DÜŞÜK', info: 'BİLGİ' }[r] || r;
+}
+
+document.getElementById('target').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startScan();
+});
+</script>
+</body>
+</html>
